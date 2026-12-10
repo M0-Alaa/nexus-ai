@@ -16,7 +16,7 @@ Verification:
 - Backend: 3 health tests passed; Ruff reported all checks passed.
 - Frontend: lint passed, 1 Vitest test passed, and the production build passed.
 - npm audit reported 0 vulnerabilities.
-- Docker Compose configuration validated and all three services started healthy.
+- Docker Compose configuration validated and all three services started; the database and backend reported healthy.
 - API liveness returned alive; database readiness returned ready; frontend returned HTTP 200.
 - PostgreSQL confirmed that the pgvector extension is available.
 - The local .env file is Git-ignored; tracked files use blank environment placeholders only.
