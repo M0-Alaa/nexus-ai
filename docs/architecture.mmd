@@ -1,0 +1,7 @@
+flowchart LR
+    Browser[React and TypeScript frontend] -->|REST and health checks| API[FastAPI backend]
+    API -->|SQLAlchemy and psycopg| DB[(PostgreSQL with pgvector)]
+    API --> Config[Environment configuration]
+    Compose[Docker Compose] --> Browser
+    Compose --> API
+    Compose --> DB

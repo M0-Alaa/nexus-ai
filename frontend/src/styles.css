@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #f5f7fb;
+  background: #071329;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  --muted: #9aa9c1;
+  --line: rgba(183, 199, 224, 0.13);
+  --mint: #73e3c1;
+}
+
+* { box-sizing: border-box; }
+body { min-width: 320px; min-height: 100vh; margin: 0; }
+a { color: inherit; text-decoration: none; }
+
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 clamp(24px, 7vw, 104px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 53% 12%, rgba(22, 72, 124, 0.25), transparent 42%),
+    radial-gradient(ellipse at 93% 71%, rgba(28, 114, 118, 0.1), transparent 35%);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 82px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 700; letter-spacing: -0.04em; }
+.brand-mark { display: grid; width: 34px; height: 34px; place-items: center; color: #08182a; background: var(--mint); border-radius: 11px; }
+.brand-accent { color: var(--mint); }
+.api-status { display: inline-flex; align-items: center; gap: 9px; color: #b5c2d5; font-size: 12px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f4bc67; box-shadow: 0 0 12px rgba(244, 188, 103, .35); }
+.api-status.online .status-dot { background: var(--mint); box-shadow: 0 0 12px rgba(115, 227, 193, .4); }
+.api-status.offline .status-dot { background: #ff778b; box-shadow: 0 0 12px rgba(255, 119, 139, .4); }
+
+.hero { width: min(100%, 720px); margin: clamp(72px, 12vh, 132px) auto 0; text-align: center; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--mint); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+h1 { margin: 25px 0 18px; font-size: clamp(42px, 6.3vw, 76px); line-height: 1.02; letter-spacing: -.065em; font-weight: 650; }
+h1 span { color: #91a6c4; }
+.hero-copy { max-width: 510px; margin: 0 auto; color: var(--muted); font-size: 16px; line-height: 1.75; }
+
+.service-card {
+  display: flex;
+  align-items: center;
+  width: min(100%, 480px);
+  gap: 15px;
+  margin: 38px auto 0;
+  padding: 17px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(15, 32, 58, .76);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .14);
+}
+.service-icon, .capability-icon { display: grid; flex: 0 0 auto; place-items: center; color: var(--mint); background: rgba(115, 227, 193, .09); }
+.service-icon { width: 42px; height: 42px; border-radius: 12px; }
+.service-copy { display: grid; flex: 1; gap: 4px; }
+.service-copy strong { font-size: 13px; font-weight: 600; }
+.service-copy span { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.service-card > a { display: grid; width: 34px; height: 34px; place-items: center; color: #b7c6dc; border: 1px solid var(--line); border-radius: 10px; }
+.service-card > a:hover { color: var(--mint); border-color: rgba(115, 227, 193, .45); }
+
+.capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  max-width: 880px;
+  width: 100%;
+  margin: auto auto 72px;
+  padding-top: 50px;
+}
+.capabilities article { display: flex; align-items: flex-start; gap: 12px; }
+.capability-icon { width: 34px; height: 34px; border-radius: 10px; }
+.capabilities strong { font-size: 12px; font-weight: 600; }
+.capabilities p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.footer { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0; color: #6f809a; border-top: 1px solid var(--line); font-size: 9px; font-weight: 600; letter-spacing: .12em; }
+
+@media (max-width: 680px) {
+  .shell { padding: 0 22px; }
+  .hero { margin-top: 74px; }
+  .hero-copy { max-width: 360px; font-size: 14px; }
+  .capabilities { grid-template-columns: 1fr; gap: 19px; margin: 70px 0 34px; padding-top: 0; }
+  .capabilities article { align-items: center; }
+  .footer { font-size: 8px; letter-spacing: .07em; }
+}
