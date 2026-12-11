@@ -17,12 +17,16 @@ class Settings(BaseSettings):
     demo_admin_password: SecretStr | None = None
     demo_agent_email: str = "support@northstar-outfitters.demo"
     demo_agent_password: SecretStr | None = None
-    openai_api_key: SecretStr | None = None
-    openai_model: str = "gpt-4.1-mini"
-    embedding_provider: str = "openai"
-    embedding_model: str = "text-embedding-3-small"
-    embedding_api_key: SecretStr | None = None
-    embedding_base_url: str | None = None
+    gemini_api_key: SecretStr | None = None
+    llm_provider: str = "gemini"
+    llm_model: str = "gemini-3.8-flash"
+    embedding_provider: str = "gemini"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = Field(default=1536, ge=128, le=3072)
+    provider_retry_attempts: int = Field(default=3, ge=1, le=5)
+    provider_retry_initial_delay_seconds: float = Field(default=1.0, ge=0, le=10)
+    provider_retry_max_delay_seconds: float = Field(default=8.0, ge=1, le=60)
+    provider_retry_jitter: float = Field(default=0.5, ge=0, le=1)
     upload_directory: Path = PROJECT_ROOT / "uploads"
     max_upload_size_mb: int = Field(default=10, ge=1, le=50)
     document_chunk_size_chars: int = Field(default=1200, ge=200, le=8000)
@@ -49,10 +53,18 @@ class Settings(BaseSettings):
             raise ValueError("Document chunk overlap must be smaller than chunk size")
         if self.rag_default_top_k > self.rag_max_top_k:
             raise ValueError("Default retrieval count cannot exceed the maximum")
-        if self.embedding_provider not in {"openai", "openai_compatible"}:
-            raise ValueError("EMBEDDING_PROVIDER must be openai or openai_compatible")
-        if self.embedding_provider == "openai_compatible" and not self.embedding_base_url:
-            raise ValueError("EMBEDDING_BASE_URL is required for openai_compatible")
+        if self.llm_provider != "gemini":
+            raise ValueError("LLM_PROVIDER must be gemini")
+        if self.embedding_provider != "gemini":
+            raise ValueError("EMBEDDING_PROVIDER must be gemini")
+        if self.llm_model != "gemini-3.8-flash":
+            raise ValueError("LLM_MODEL must be the verified free-tier gemini-3.8-flash model")
+        if self.embedding_model != "gemini-embedding-001":
+            raise ValueError("EMBEDDING_MODEL must be gemini-embedding-001")
+        if self.embedding_dimensions != 1536:
+            raise ValueError("EMBEDDING_DIMENSIONS must be 1536 for the current pgvector schema")
+        if self.provider_retry_max_delay_seconds < self.provider_retry_initial_delay_seconds:
+            raise ValueError("Provider retry maximum delay must be at least the initial delay")
         return self
 
 

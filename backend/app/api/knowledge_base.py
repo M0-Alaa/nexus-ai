@@ -30,6 +30,7 @@ from app.rag.errors import (
     DocumentValidationError,
     EmbeddingProviderError,
     EmbeddingProviderNotConfigured,
+    ProviderRateLimited,
 )
 from app.rag.extractors import normalized_filename
 from app.rag.service import RAGService
@@ -50,6 +51,11 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 def _provider_http_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, ProviderRateLimited):
+        return HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="The AI provider rate limit was reached. Retry the request shortly.",
+        )
     if isinstance(exc, (EmbeddingProviderNotConfigured, AnswerProviderNotConfigured)):
         return HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

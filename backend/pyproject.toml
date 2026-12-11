@@ -2,6 +2,7 @@
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["."]
+markers = ["gemini_live: opt-in real Gemini API integration against a dedicated PostgreSQL test database"]
 
 [tool.ruff]
 line-length = 100

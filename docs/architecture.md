@@ -39,9 +39,9 @@ Tenant authorization is part of every Knowledge Base API request. Uploads go thr
 ## Phase 3 Knowledge Base surface
 
 - Business Admins can upload, retry, and delete PDF, TXT, and Markdown documents. All authenticated workspace members can list documents, inspect metadata, search, and request a cited answer.
-- `knowledge_documents` records the original filename, private storage key, checksum, size, status, processing error, chunk count, and embedding model. `knowledge_chunks` stores chunk text, page and character references, JSON metadata, and a 1,536-dimensional vector.
+- `knowledge_documents` records the original filename, private storage key, checksum, size, status, processing error, chunk count, embedding provider, model, and dimensions. `knowledge_chunks` stores chunk text, page and character references, JSON metadata, and a 1,536-dimensional vector.
 - Composite foreign keys bind each chunk to a document in the same organization. The API filters by the verified membership organization; request parameters cannot choose another tenant.
-- Default chunk settings are 1,200 characters with 180 characters of overlap. The provider, model, and minimum retrieval similarity are configured through environment variables; production never falls back to synthetic embeddings.
+- Default chunk settings are 1,200 characters with 180 characters of overlap. Gemini document and query embeddings use distinct retrieval task types and are L2-normalized at 1,536 dimensions. Retrieval matches the document's provider, model, and dimensions to the active embedding profile before ranking, so vectors from different spaces cannot mix. Provider, model, retry bounds, and minimum retrieval similarity are configured through environment variables; production never falls back to synthetic embeddings.
 - PostgreSQL uses a cosine HNSW index plus organization/document indexes. SQLite test fixtures use cosine ranking in Python to validate deterministic retrieval behavior; the isolated PostgreSQL suite exercises the pgvector query path.
 - The document processor and provider interfaces stay inside the existing FastAPI modular monolith. A durable task queue is not part of this phase.
 
@@ -53,6 +53,14 @@ Tenant authorization is part of every Knowledge Base API request. Uploads go thr
 - `POST /api/v1/knowledge-base/documents/{document_id}/retry` requeues failed processing; `DELETE` removes the file, document, and associated chunks.
 - `POST /api/v1/knowledge-base/search` returns ranked chunks and source metadata without generating an answer.
 - `POST /api/v1/knowledge-base/answer` generates a grounded answer when results pass the similarity threshold; the response includes citation labels and source metadata. No answer is generated when no relevant sources are found.
+
+## AI provider boundaries
+
+- `EmbeddingProvider` owns document and query vector generation; `AnswerProvider` owns grounded response generation. The DI factory selects implementations without embedding provider SDK calls in RAG retrieval or document business logic.
+- The current implementation uses Google's official `google-genai` SDK. Credentials are loaded by the backend from `GEMINI_API_KEY` and are not sent to the browser.
+- Gemini requests use bounded SDK retries with exponential backoff and jitter. After retry exhaustion, provider rate limits become explicit HTTP 429 responses or failed document-processing states.
+- The current database has no versioned-vector table: the inspected local database contained no documents or chunks, and a single recorded profile per document is sufficient to prevent mixed-provider retrieval. A future in-place model migration with stored vectors must add staged, versioned embeddings before re-indexing; the active vector and provider metadata must not be replaced partway through that migration.
+- The configured free-tier Gemini Developer API can use submitted prompts and outputs to improve Google products. Do not send sensitive, confidential, or personal information to that unpaid service.
 
 ## Health contract
 

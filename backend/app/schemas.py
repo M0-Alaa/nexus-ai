@@ -147,7 +147,9 @@ class KnowledgeDocumentRead(BaseModel):
     status: Literal["queued", "processing", "completed", "failed"]
     processing_error: str | None
     chunk_count: int
+    embedding_provider: str | None
     embedding_model: str | None
+    embedding_dimensions: int | None
     created_at: datetime
     updated_at: datetime
 

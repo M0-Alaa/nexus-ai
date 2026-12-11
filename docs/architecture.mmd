@@ -4,10 +4,10 @@ flowchart LR
     Auth -->|Verified organization scope| KB[Knowledge Base API]
     KB -->|Validate, extract, clean, chunk| Ingest[Document processor]
     Ingest -->|Private original files| Files[(Local uploads volume)]
-    Ingest -->|Real configurable embeddings| Embed[OpenAI or compatible provider]
+    Ingest -->|Real Gemini embeddings| Embed[Gemini embedding-001, 1536d]
     Embed -->|Vectors| Store[PostgreSQL and pgvector]
     KB -->|Organization filter and cosine search| Store
-    KB -->|Grounded prompt and citations| LLM[OpenAI answer model]
+    KB -->|Grounded prompt and citations| LLM[Gemini Flash generation]
     API --> Tenant[Tenant business API]
     Tenant --> Store
     API --> Config[Environment configuration]

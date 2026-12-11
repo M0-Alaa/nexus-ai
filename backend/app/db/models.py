@@ -526,6 +526,10 @@ class KnowledgeDocument(TimestampMixin, Base):
         ),
         CheckConstraint("file_size_bytes > 0", name="ck_knowledge_documents_file_size_positive"),
         CheckConstraint("chunk_count >= 0", name="ck_knowledge_documents_chunk_count_nonnegative"),
+        CheckConstraint(
+            "embedding_dimensions IS NULL OR embedding_dimensions = 1536",
+            name="ck_knowledge_documents_embedding_dimensions",
+        ),
         Index("ix_knowledge_documents_organization_created", "organization_id", "created_at"),
         Index("ix_knowledge_documents_organization_status", "organization_id", "status"),
         Index("ix_knowledge_documents_organization_filename", "organization_id", "filename"),
@@ -546,7 +550,9 @@ class KnowledgeDocument(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
     processing_error: Mapped[str | None] = mapped_column(String(500))
     chunk_count: Mapped[int] = mapped_column(nullable=False, default=0, server_default="0")
+    embedding_provider: Mapped[str | None] = mapped_column(String(80))
     embedding_model: Mapped[str | None] = mapped_column(String(160))
+    embedding_dimensions: Mapped[int | None] = mapped_column()
 
     organization: Mapped[Organization] = relationship(back_populates="knowledge_documents")
     chunks: Mapped[list[KnowledgeChunk]] = relationship(

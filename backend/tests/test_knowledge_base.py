@@ -45,7 +45,9 @@ def vector_for(text: str) -> list[float]:
 
 
 class TestEmbeddingProvider:
+    provider = "test"
     model = "isolated-test-embedding"
+    dimensions = 1536
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return [vector_for(text) for text in texts]
@@ -109,7 +111,9 @@ def test_upload_extract_chunk_retrieve_cite_and_delete(client, db_session: Sessi
     indexed = {document["id"]: document for document in listed.json()}
     assert indexed[first_id]["status"] == "completed"
     assert indexed[first_id]["chunk_count"] >= 1
+    assert indexed[first_id]["embedding_provider"] == "test"
     assert indexed[first_id]["embedding_model"] == "isolated-test-embedding"
+    assert indexed[first_id]["embedding_dimensions"] == 1536
 
     search = client.post(
         "/api/v1/knowledge-base/search",
@@ -293,3 +297,31 @@ def test_organization_scope_and_admin_only_mutations(client, db_session: Session
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
+
+
+def test_retrieval_excludes_chunks_from_a_different_embedding_profile(client, db_session: Session):
+    use_test_providers()
+    admin = register(client, "profile-admin@example.com", "Profile Retail")
+    uploaded = upload(
+        client,
+        admin,
+        "profile.md",
+        b"Profile Retail accepts eligible returns within 30 days.",
+        "text/markdown",
+    )
+    assert uploaded.status_code == 202
+    document = db_session.get(KnowledgeDocument, UUID(uploaded.json()["id"]))
+    assert document is not None and document.status == "completed"
+
+    document.embedding_provider = "gemini"
+    document.embedding_model = "gemini-embedding-001"
+    document.embedding_dimensions = 1536
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/knowledge-base/search",
+        headers=bearer(admin),
+        json={"query": "What is the return period?"},
+    )
+    assert response.status_code == 200
+    assert response.json()["sources"] == []

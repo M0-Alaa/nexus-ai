@@ -106,7 +106,9 @@ class RAGService:
                 )
                 current.status = "completed"
                 current.chunk_count = len(chunks)
+                current.embedding_provider = self._embedder.provider
                 current.embedding_model = self._embedder.model
+                current.embedding_dimensions = self._embedder.dimensions
                 current.processing_error = None
                 db.commit()
             except DocumentValidationError as exc:
@@ -169,6 +171,9 @@ class RAGService:
                 KnowledgeChunk.organization_id == organization_id,
                 KnowledgeDocument.organization_id == organization_id,
                 KnowledgeDocument.status == "completed",
+                KnowledgeDocument.embedding_provider == self._embedder.provider,
+                KnowledgeDocument.embedding_model == self._embedder.model,
+                KnowledgeDocument.embedding_dimensions == self._embedder.dimensions,
             )
         )
         if db.get_bind().dialect.name == "postgresql":

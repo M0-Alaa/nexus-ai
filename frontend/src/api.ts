@@ -46,7 +46,9 @@ export type KnowledgeDocument = {
   status: "queued" | "processing" | "completed" | "failed";
   processing_error: string | null;
   chunk_count: number;
+  embedding_provider: string | null;
   embedding_model: string | null;
+  embedding_dimensions: number | null;
   created_at: string;
   updated_at: string;
 };

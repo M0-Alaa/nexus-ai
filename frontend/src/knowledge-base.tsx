@@ -238,7 +238,7 @@ export function KnowledgeBasePage() {
                   <div><span>File type</span><strong>{document.content_type}</strong></div>
                   <div><span>Size</span><strong>{formatBytes(document.file_size_bytes)}</strong></div>
                   <div><span>Indexed chunks</span><strong>{document.chunk_count}</strong></div>
-                  <div><span>Embedding model</span><strong>{document.embedding_model ?? "—"}</strong></div>
+                  <div><span>Embedding profile</span><strong>{document.embedding_provider && document.embedding_model ? `${document.embedding_provider} · ${document.embedding_model} · ${document.embedding_dimensions}d` : "—"}</strong></div>
                   {document.processing_error && <p role="alert"><AlertCircle size={14} />{document.processing_error}</p>}
                 </div>}
               </article>

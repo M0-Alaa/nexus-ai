@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
-from app.rag.embeddings import EmbeddingProvider, OpenAIEmbeddingProvider
-from app.rag.generation import AnswerProvider, OpenAIAnswerProvider
+from app.rag.embeddings import EmbeddingProvider, GeminiEmbeddingProvider
+from app.rag.generation import AnswerProvider, GeminiAnswerProvider
 from app.rag.service import RAGService
 from app.rag.storage import DocumentStorage
 
@@ -16,13 +16,17 @@ from app.rag.storage import DocumentStorage
 def get_embedding_provider(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> EmbeddingProvider:
-    return OpenAIEmbeddingProvider(settings)
+    if settings.embedding_provider == "gemini":
+        return GeminiEmbeddingProvider(settings)
+    raise ValueError(f"Unsupported embedding provider: {settings.embedding_provider}")
 
 
 def get_answer_provider(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AnswerProvider:
-    return OpenAIAnswerProvider(settings)
+    if settings.llm_provider == "gemini":
+        return GeminiAnswerProvider(settings)
+    raise ValueError(f"Unsupported LLM provider: {settings.llm_provider}")
 
 
 def get_rag_service(

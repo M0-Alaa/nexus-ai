@@ -16,3 +16,7 @@ class AnswerProviderNotConfigured(RuntimeError):
 
 class AnswerProviderError(RuntimeError):
     """The configured answer provider failed."""
+
+
+class ProviderRateLimited(EmbeddingProviderError, AnswerProviderError):
+    """The configured provider remains rate limited after bounded retries."""
