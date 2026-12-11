@@ -6,6 +6,7 @@ import { useAuth } from "./auth-context";
 import { AppLayout } from "./layout";
 import { CustomersPage, DashboardPage, OrdersPage, WorkspacePage } from "./pages";
 import { LoginPage, RegisterPage } from "./public-pages";
+import { KnowledgeBasePage } from "./knowledge-base";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { initializing, session } = useAuth();
@@ -31,6 +32,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
         <Route path="/workspace" element={<WorkspacePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

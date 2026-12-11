@@ -37,6 +37,35 @@ export type Member = {
   role: Role;
   created_at: string;
 };
+export type KnowledgeDocument = {
+  id: string;
+  filename: string;
+  file_extension: string;
+  content_type: string;
+  file_size_bytes: number;
+  status: "queued" | "processing" | "completed" | "failed";
+  processing_error: string | null;
+  chunk_count: number;
+  embedding_model: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type KnowledgeCitation = {
+  chunk_id: string;
+  document_id: string;
+  label: string;
+  filename: string;
+  page_number: number | null;
+  chunk_index: number;
+  relevance_score: number;
+  excerpt: string;
+};
+export type KnowledgeSearchResult = { query: string; sources: KnowledgeCitation[] };
+export type KnowledgeAnswer = {
+  query: string;
+  answer: string | null;
+  citations: KnowledgeCitation[];
+};
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
 
@@ -48,7 +77,9 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, token?: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let response: Response;
   try {
@@ -91,5 +122,21 @@ export const api = {
   members: (token: string) => request<Member[]>("/organizations/current/members", token),
   addMember: (token: string, email: string, role: Role) => request<Member>(
     "/organizations/current/members", token, { method: "POST", body: JSON.stringify({ email, role }) },
+  ),
+  knowledgeDocuments: (token: string) => request<KnowledgeDocument[]>("/knowledge-base/documents", token),
+  uploadKnowledgeDocument: (token: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<KnowledgeDocument>("/knowledge-base/documents", token, { method: "POST", body: form });
+  },
+  retryKnowledgeDocument: (token: string, documentId: string) =>
+    request<KnowledgeDocument>(`/knowledge-base/documents/${documentId}/retry`, token, { method: "POST" }),
+  deleteKnowledgeDocument: (token: string, documentId: string) =>
+    request<void>(`/knowledge-base/documents/${documentId}`, token, { method: "DELETE" }),
+  searchKnowledgeBase: (token: string, query: string) => request<KnowledgeSearchResult>(
+    "/knowledge-base/search", token, { method: "POST", body: JSON.stringify({ query }) },
+  ),
+  answerFromKnowledgeBase: (token: string, query: string) => request<KnowledgeAnswer>(
+    "/knowledge-base/answer", token, { method: "POST", body: JSON.stringify({ query }) },
   ),
 };

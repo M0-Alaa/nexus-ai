@@ -5,7 +5,9 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -22,6 +24,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
 from app.db.base import Base
+
+VECTOR_DIMENSIONS = 1536
 
 
 class OrganizationRole(StrEnum):
@@ -72,6 +76,9 @@ class Organization(TimestampMixin, Base):
     orders: Mapped[list[Order]] = relationship(back_populates="organization")
     conversations: Mapped[list[Conversation]] = relationship(back_populates="organization")
     tickets: Mapped[list[SupportTicket]] = relationship(back_populates="organization")
+    knowledge_documents: Mapped[list[KnowledgeDocument]] = relationship(
+        back_populates="organization", cascade="all, delete-orphan"
+    )
 
 
 class User(TimestampMixin, Base):
@@ -506,4 +513,110 @@ class SupportTicket(TimestampMixin, Base):
             OrganizationMembership.user_id == foreign(SupportTicket.assigned_user_id),
         ),
         foreign_keys=lambda: [SupportTicket.assigned_user_id],
+    )
+
+
+class KnowledgeDocument(TimestampMixin, Base):
+    __tablename__ = "knowledge_documents"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id", name="uq_knowledge_documents_organization_id"),
+        CheckConstraint(
+            "status IN ('queued', 'processing', 'completed', 'failed')",
+            name="ck_knowledge_documents_status",
+        ),
+        CheckConstraint("file_size_bytes > 0", name="ck_knowledge_documents_file_size_positive"),
+        CheckConstraint("chunk_count >= 0", name="ck_knowledge_documents_chunk_count_nonnegative"),
+        Index("ix_knowledge_documents_organization_created", "organization_id", "created_at"),
+        Index("ix_knowledge_documents_organization_status", "organization_id", "status"),
+        Index("ix_knowledge_documents_organization_filename", "organization_id", "filename"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_extension: Mapped[str] = mapped_column(String(16), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(nullable=False)
+    sha256_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(512), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued")
+    processing_error: Mapped[str | None] = mapped_column(String(500))
+    chunk_count: Mapped[int] = mapped_column(nullable=False, default=0, server_default="0")
+    embedding_model: Mapped[str | None] = mapped_column(String(160))
+
+    organization: Mapped[Organization] = relationship(back_populates="knowledge_documents")
+    chunks: Mapped[list[KnowledgeChunk]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+        primaryjoin=lambda: and_(
+            KnowledgeDocument.id == foreign(KnowledgeChunk.document_id),
+            KnowledgeDocument.organization_id == KnowledgeChunk.organization_id,
+        ),
+        foreign_keys=lambda: [KnowledgeChunk.document_id],
+        passive_deletes=True,
+    )
+
+
+class KnowledgeChunk(TimestampMixin, Base):
+    __tablename__ = "knowledge_chunks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "document_id"],
+            ["knowledge_documents.organization_id", "knowledge_documents.id"],
+            name="fk_knowledge_chunks_document_same_organization",
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint(
+            "organization_id",
+            "document_id",
+            "chunk_index",
+            name="uq_knowledge_chunks_document_index",
+        ),
+        CheckConstraint("chunk_index >= 0", name="ck_knowledge_chunks_index_nonnegative"),
+        CheckConstraint(
+            "char_start >= 0 AND char_end > char_start",
+            name="ck_knowledge_chunks_character_range",
+        ),
+        CheckConstraint(
+            "page_number IS NULL OR page_number > 0",
+            name="ck_knowledge_chunks_page_number_positive",
+        ),
+        Index("ix_knowledge_chunks_organization_document", "organization_id", "document_id"),
+        Index(
+            "ix_knowledge_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_with={"m": "16", "ef_construction": "64"},
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    chunk_index: Mapped[int] = mapped_column(nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    page_number: Mapped[int | None] = mapped_column()
+    char_start: Mapped[int] = mapped_column(nullable=False)
+    char_end: Mapped[int] = mapped_column(nullable=False)
+    chunk_metadata: Mapped[dict[str, object]] = mapped_column(
+        "metadata", JSON, nullable=False, default=dict
+    )
+    embedding: Mapped[list[float]] = mapped_column(Vector(VECTOR_DIMENSIONS), nullable=False)
+
+    document: Mapped[KnowledgeDocument] = relationship(
+        back_populates="chunks",
+        primaryjoin=lambda: and_(
+            KnowledgeDocument.id == foreign(KnowledgeChunk.document_id),
+            KnowledgeDocument.organization_id == KnowledgeChunk.organization_id,
+        ),
+        foreign_keys=lambda: [KnowledgeChunk.document_id],
     )

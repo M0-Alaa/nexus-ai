@@ -8,7 +8,8 @@ See architecture.mmd for the Mermaid service diagram.
 
 - The frontend owns presentation and browser-side navigation.
 - FastAPI owns validation, authentication, authorization, business rules, and the API contract.
-- PostgreSQL is the persistence layer. The Phase 1 image includes pgvector so later RAG work does not require a database replacement.
+- PostgreSQL is the persistence layer. pgvector stores chunk embeddings and executes cosine-distance search.
+- Uploaded originals are stored under generated organization/document paths in a private local volume. PostgreSQL stores document metadata, processing state, chunks, and vectors.
 - Docker Compose provides the local runtime for the web client, API, and database.
 - Secrets enter through untracked environment configuration and are never baked into source code or images.
 
@@ -25,7 +26,7 @@ See architecture.mmd for the Mermaid service diagram.
 
 Customer or workspace user → React client → versioned FastAPI routes → application services and validated tools → SQLAlchemy repositories → PostgreSQL.
 
-Tenant authorization is part of the current API. AI orchestration, RAG, and business tools remain later phases behind backend interfaces. The model will not connect directly to the database or filesystem.
+Tenant authorization is part of every Knowledge Base API request. Uploads go through validation, extraction, cleaning, chunking, embedding, and persistence in a FastAPI background task. Search embeds the query and applies an organization filter before pgvector ranking. Cited-answer generation sends only retrieved passages to the configured answer model. The model does not connect directly to the database or filesystem.
 
 ## Phase 2 application surface
 
@@ -34,6 +35,24 @@ Tenant authorization is part of the current API. AI orchestration, RAG, and busi
 - Protected tenant endpoints: dashboard overview, customer listing/detail, and order listing/detail.
 - The React client protects dashboard routes, stores access tokens in session storage, and loads workspace views from the API.
 - Compose runs `alembic upgrade head` before starting the API. Demo content is loaded separately by `python -m scripts.seed_demo`.
+
+## Phase 3 Knowledge Base surface
+
+- Business Admins can upload, retry, and delete PDF, TXT, and Markdown documents. All authenticated workspace members can list documents, inspect metadata, search, and request a cited answer.
+- `knowledge_documents` records the original filename, private storage key, checksum, size, status, processing error, chunk count, and embedding model. `knowledge_chunks` stores chunk text, page and character references, JSON metadata, and a 1,536-dimensional vector.
+- Composite foreign keys bind each chunk to a document in the same organization. The API filters by the verified membership organization; request parameters cannot choose another tenant.
+- Default chunk settings are 1,200 characters with 180 characters of overlap. The provider, model, and minimum retrieval similarity are configured through environment variables; production never falls back to synthetic embeddings.
+- PostgreSQL uses a cosine HNSW index plus organization/document indexes. SQLite test fixtures use cosine ranking in Python to validate deterministic retrieval behavior; the isolated PostgreSQL suite exercises the pgvector query path.
+- The document processor and provider interfaces stay inside the existing FastAPI modular monolith. A durable task queue is not part of this phase.
+
+## Phase 3 API surface
+
+- `GET /api/v1/knowledge-base/documents` lists only documents from the active organization.
+- `POST /api/v1/knowledge-base/documents` accepts a multipart file and returns a queued document. The in-process background task updates it to processing, completed, or failed.
+- `GET /api/v1/knowledge-base/documents/{document_id}` returns tenant-scoped metadata and status.
+- `POST /api/v1/knowledge-base/documents/{document_id}/retry` requeues failed processing; `DELETE` removes the file, document, and associated chunks.
+- `POST /api/v1/knowledge-base/search` returns ranked chunks and source metadata without generating an answer.
+- `POST /api/v1/knowledge-base/answer` generates a grounded answer when results pass the similarity threshold; the response includes citation labels and source metadata. No answer is generated when no relevant sources are found.
 
 ## Health contract
 

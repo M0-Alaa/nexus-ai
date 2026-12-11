@@ -1,18 +1,18 @@
 # Nexus AI
 
-Nexus AI is a multi-tenant AI customer support platform for businesses. The first target use case is e-commerce support. The repository includes the Phase 1 foundation and Phase 2 core application.
+Nexus AI is a multi-tenant AI customer support platform for businesses. The first target use case is e-commerce support. The repository includes the Phase 1 foundation, Phase 2 core application, and Phase 3 RAG knowledge base.
 
 ## Current application
 
-- React, TypeScript, Vite, and Tailwind CSS frontend with protected dashboard, customer, order, and workspace routes.
+- React, TypeScript, Vite, and Tailwind CSS frontend with protected dashboard, customer, order, workspace, and Knowledge Base routes.
 - FastAPI API with registration, login, Argon2 password hashing, short-lived JWT access tokens, workspace membership, and role checks.
-- SQLAlchemy 2 models and Alembic migrations for organizations, members, assistants, customers, products, orders, conversations, messages, and support tickets.
-- PostgreSQL with pgvector available for later retrieval work.
+- SQLAlchemy 2 models and Alembic migrations for organizations, members, assistants, customers, products, orders, conversations, messages, support tickets, knowledge documents, and vector chunks.
+- A tenant-scoped RAG pipeline for PDF, TXT, and Markdown documents, with local private file storage, configurable chunking, real provider-generated embeddings, pgvector cosine search, and cited answers.
 - Tenant-aware request queries and composite foreign keys that prevent cross-workspace relationships.
 - Docker Compose applies migrations at backend startup; demo data is loaded explicitly with the seed command.
 - Environment templates and ignore rules that keep local credentials out of Git.
 
-RAG, AI orchestration, and conversation/ticket operations remain future phases.
+LangGraph agent orchestration and conversation/ticket operations remain future phases.
 
 ## Technology
 
@@ -35,7 +35,9 @@ The Windows Python launcher has a working Python 3.12 interpreter even though th
 
 Copy .env.example to .env and set a unique database password, a 32-byte JWT signing key, and demo account passwords. The tracked example contains blank secret placeholders. The local `.env` is ignored by Git. Never commit `.env`, API keys, passwords, or other credentials.
 
-Do not put production credentials in local development files. Provide OPENAI_API_KEY only when a later AI integration requires it, and never commit the value.
+Keep provider credentials in the ignored `.env` file or a secret manager. `OPENAI_API_KEY` is used for OpenAI embeddings and cited answer generation. Embeddings can also use an OpenAI-compatible service by setting `EMBEDDING_PROVIDER=openai_compatible`, `EMBEDDING_BASE_URL`, and `EMBEDDING_API_KEY`. Compatible providers must return 1,536-dimensional vectors. Never commit any key.
+
+Chunking defaults to 1,200 characters with 180 characters of overlap. Uploads are limited to 10 MB and 250 PDF pages by default. These limits and the upload directory can be changed through the environment variables in `.env.example`.
 
 ## Run with Docker Compose
 
@@ -53,6 +55,10 @@ The services are available at:
 - Database readiness: http://localhost:8000/api/v1/health/ready
 
 The demo users are `admin@northstar-outfitters.demo` (Business Admin) and `support@northstar-outfitters.demo` (Support Agent). Their passwords are held only in the ignored local `.env` file. The seed is repeatable and does not replace an existing user password.
+
+After configuring an embedding provider, sign in as the demo admin and upload the sample policies in [docs/demo-documents](docs/demo-documents). The Knowledge Base page shows processing status and errors, supports retry and deletion, and can test retrieval or generate a response with source citations. Original files stay in the private Docker `uploads-data` volume; only document metadata and chunks are stored in PostgreSQL.
+
+The backend endpoints are documented in OpenAPI at `/docs`. The protected Knowledge Base API includes `GET/POST /api/v1/knowledge-base/documents`, document detail/retry/delete routes, `POST /api/v1/knowledge-base/search`, and `POST /api/v1/knowledge-base/answer`.
 
 ## Authentication and tenant access
 
@@ -79,7 +85,7 @@ Frontend checks:
 
 ## Architecture and plan
 
-See docs/architecture.md for the service boundaries, security model, and health contract. See DEVELOPMENT_PLAN.md for the staged roadmap and DEVELOPMENT_PROGRESS.md for completed work and verification.
+See docs/architecture.md for the service boundaries, security model, RAG pipeline, and health contract. See DEVELOPMENT_PLAN.md for the staged roadmap and DEVELOPMENT_PROGRESS.md for completed work and verification.
 
 ## Known limitations
 
@@ -87,4 +93,6 @@ See docs/architecture.md for the service boundaries, security model, and health 
 - Teammates must register before a Business Admin can add them; email invitations and password recovery are not implemented.
 - JWTs are short lived and can be revoked by logout, but there is no refresh-token flow.
 - The browser stores the access token in `sessionStorage`; the frontend clears it on logout and validates it on app startup.
-- No AI provider or RAG workflow is active yet.
+- A provider key is not included. Until `OPENAI_API_KEY` or an embedding-provider credential is configured, document processing records a failed status with a retryable configuration message; no vector is fabricated. Cited answer generation uses `OPENAI_API_KEY`.
+- Processing runs as an in-process FastAPI background task. A process restart can interrupt an in-flight document; retry failed documents from the Knowledge Base page. A durable queue is outside this phase.
+- There is no LangGraph orchestration or customer conversation workflow yet.

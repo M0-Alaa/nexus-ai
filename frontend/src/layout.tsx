@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Activity, Boxes, ChevronDown, CircleHelp, Command, LayoutDashboard, LogOut, Menu,
+  Activity, BookOpenText, Boxes, ChevronDown, CircleHelp, Command, LayoutDashboard, LogOut, Menu,
   Settings2, ShoppingBag, UsersRound, X,
 } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -11,6 +11,7 @@ const navigation = [
   { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
   { label: "Customers", path: "/customers", icon: UsersRound },
   { label: "Orders", path: "/orders", icon: ShoppingBag },
+  { label: "Knowledge Base", path: "/knowledge-base", icon: BookOpenText },
   { label: "Workspace", path: "/workspace", icon: Settings2 },
 ];
 

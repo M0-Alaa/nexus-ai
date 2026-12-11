@@ -1,8 +1,15 @@
 flowchart LR
-    Browser[React and TypeScript frontend] -->|Login and authenticated REST| API[FastAPI modular monolith]
-    API -->|JWT and active membership checks| Auth[Authentication and RBAC]
-    Auth -->|Verified organization scope| Tenant[Tenant API routes]
-    Tenant -->|SQLAlchemy 2 and psycopg| DB[(PostgreSQL with pgvector)]
+    Browser[React and TypeScript frontend] -->|Authenticated REST| API[FastAPI modular monolith]
+    API --> Auth[JWT and active membership checks]
+    Auth -->|Verified organization scope| KB[Knowledge Base API]
+    KB -->|Validate, extract, clean, chunk| Ingest[Document processor]
+    Ingest -->|Private original files| Files[(Local uploads volume)]
+    Ingest -->|Real configurable embeddings| Embed[OpenAI or compatible provider]
+    Embed -->|Vectors| Store[PostgreSQL and pgvector]
+    KB -->|Organization filter and cosine search| Store
+    KB -->|Grounded prompt and citations| LLM[OpenAI answer model]
+    API --> Tenant[Tenant business API]
+    Tenant --> Store
     API --> Config[Environment configuration]
     Compose[Docker Compose] --> Browser
     Compose --> API

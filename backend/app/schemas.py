@@ -3,7 +3,14 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    field_validator,
+)
 
 from app.db.models import OrganizationRole
 
@@ -129,6 +136,57 @@ class OrderRead(BaseModel):
     total_amount: Decimal
     currency: str
     created_at: datetime
+
+
+class KnowledgeDocumentRead(BaseModel):
+    id: UUID
+    filename: str
+    file_extension: str
+    content_type: str
+    file_size_bytes: int
+    status: Literal["queued", "processing", "completed", "failed"]
+    processing_error: str | None
+    chunk_count: int
+    embedding_model: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class KnowledgeSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int | None = Field(default=None, ge=1, le=50)
+
+    @field_validator("query")
+    @classmethod
+    def normalize_query(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Query must contain non-space characters")
+        return cleaned
+
+
+class KnowledgeCitation(BaseModel):
+    chunk_id: UUID
+    document_id: UUID
+    label: str
+    filename: str
+    page_number: int | None
+    chunk_index: int
+    relevance_score: float
+    excerpt: str
+
+
+class KnowledgeSearchResponse(BaseModel):
+    query: str
+    sources: list[KnowledgeCitation]
+
+
+class KnowledgeAnswerResponse(BaseModel):
+    query: str
+    answer: str | None
+    citations: list[KnowledgeCitation]
 
 
 class DashboardOverview(BaseModel):

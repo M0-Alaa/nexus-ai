@@ -44,6 +44,7 @@ pnpm-debug.log*
 docker-compose.override.yml
 *.sqlite
 *.sqlite3
+uploads/
 
 # Logs and editor state
 *.log
