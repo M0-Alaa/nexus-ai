@@ -1,6 +1,8 @@
 flowchart LR
-    Browser[React and TypeScript frontend] -->|REST and health checks| API[FastAPI backend]
-    API -->|SQLAlchemy and psycopg| DB[(PostgreSQL with pgvector)]
+    Browser[React and TypeScript frontend] -->|Login and authenticated REST| API[FastAPI modular monolith]
+    API -->|JWT and active membership checks| Auth[Authentication and RBAC]
+    Auth -->|Verified organization scope| Tenant[Tenant API routes]
+    Tenant -->|SQLAlchemy 2 and psycopg| DB[(PostgreSQL with pgvector)]
     API --> Config[Environment configuration]
     Compose[Docker Compose] --> Browser
     Compose --> API

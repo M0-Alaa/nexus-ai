@@ -26,5 +26,34 @@ Known environment detail:
 - Git commands in this workspace require a repository-scoped safe-directory option because the sandbox and Windows account have different ownership identities.
 - Starlette emits a deprecation warning for its current httpx-based TestClient; tests pass. Revisit the test client when upgrading the framework stack.
 
+## Phase 2: Core Application
+
+**Status:** Complete
+
+Completed:
+- Added typed SQLAlchemy 2 models and relationships for organizations, users, memberships, assistant profiles, customers, products, orders, conversations, messages, and support tickets.
+- Added the initial Alembic migration with tenant-safe composite foreign keys, uniqueness constraints, status/role/amount checks, and organization-oriented indexes.
+- Added Argon2 password hashing, HS256 JWT authentication, login, registration, logout/revocation, workspace selection, and membership lifecycle endpoints.
+- Enforced active organization membership on every protected request; tenant data queries derive scope from the authenticated membership.
+- Added Business Admin and Support Agent permissions, last-admin safeguards, workspace creation, and membership management.
+- Added protected React routes and a responsive dashboard with workspace selector, profile menu, overview metrics, customer/order views, and workspace/member management.
+- Added repeatable Northstar Outfitters seed data. Demo passwords are configured only in the Git-ignored `.env` file.
+- Compose now runs Alembic migrations before starting the API. Updated README and architecture documentation.
+
+Verification:
+- Backend: 17 tests passed using isolated in-memory SQLite fixtures; Ruff passed.
+- Frontend: ESLint passed, 4 Vitest tests passed, and the production build passed.
+- PostgreSQL migration `50b381b0351a` applied; Alembic detected no schema drift.
+- Demo seed loaded 24 customers, 12 products, 36 orders, 10 conversations, and 2 support tickets. Repeated seeding is covered by an idempotency test.
+- Compose database and backend report healthy; `/login`, API liveness, and API readiness returned HTTP 200.
+- Read-only demo API checks confirmed both demo logins, workspace data access, and Support Agent denial of the admin-only membership endpoint.
+- `npm audit` reported 0 vulnerabilities; `pip-audit` reported no known vulnerabilities after upgrading pytest to the fixed 9.x range.
+- `.env` remains Git-ignored; no credentials are included in tracked examples or source.
+
+Known limitations:
+- Conversation/ticket models and dashboard metrics exist, but operational conversation and ticket endpoints/screens remain future work.
+- Workspace members must register before a Business Admin can add them; invitations, password recovery, and refresh tokens are not implemented.
+- Starlette emits a TestClient deprecation warning for the current httpx integration; tests pass.
+
 Next:
-- Begin Phase 2: authentication, organizations, tenant isolation, core database models, dashboard shell, and safe demo data.
+- Phase 3 has not started. Keep the work limited to the completed Phase 2 scope until requested.

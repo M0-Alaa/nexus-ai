@@ -1,21 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
 
 import App from "./App";
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  cleanup();
+  sessionStorage.clear();
+  window.history.replaceState({}, "", "/");
 });
 
-describe("Nexus AI foundation screen", () => {
-  it("shows the API connection state returned by the health endpoint", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
-
+describe("Nexus AI app entrypoint", () => {
+  it("protects workspace routes and presents sign in when no session exists", async () => {
     render(<App />);
 
-    await waitFor(() => {
-      expect(screen.getByText("API connected")).toBeInTheDocument();
-    });
-    expect(screen.getByRole("heading", { name: /support that moves/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email address")).toBeInTheDocument();
   });
 });

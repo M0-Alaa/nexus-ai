@@ -1,7 +1,9 @@
 import logging
+from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
@@ -20,6 +22,21 @@ def _get_engine() -> Engine:
         pool_size=2,
         max_overflow=2,
     )
+
+
+@lru_cache
+def _get_session_factory() -> sessionmaker[Session]:
+    return sessionmaker(
+        bind=_get_engine(),
+        autoflush=False,
+        expire_on_commit=False,
+        class_=Session,
+    )
+
+
+def get_db() -> Iterator[Session]:
+    with _get_session_factory()() as session:
+        yield session
 
 
 def check_database_connection() -> bool:
